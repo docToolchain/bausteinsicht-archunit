@@ -7,9 +7,12 @@ import java.util.Map;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
- * Minimal view of a Bausteinsicht model — only the parts the Variant C prototype needs:
- * the flat element map and the relationships. Unknown fields (specification, views, …)
- * are ignored so a real Bausteinsicht JSONC file parses without change.
+ * A view of a real Bausteinsicht model — the parts the adapter needs: the element tree
+ * and the relationships. The model may be nested (elements carry {@code children}); the
+ * adapter flattens it to dotted ids (e.g. {@code backend.api}) via {@link #flatModel()}.
+ * A flat model (top-level keys already carrying dots) works unchanged. Unknown sections
+ * (specification, views, asIs, toBe, constraints, …) are ignored, so a real Bausteinsicht
+ * JSONC file parses without change.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class BausteinsichtModel {
@@ -31,5 +34,33 @@ public class BausteinsichtModel {
 
     public void setRelationships(List<Relationship> relationships) {
         this.relationships = relationships;
+    }
+
+    /**
+     * Flattens the (possibly nested) element tree to a map keyed by dotted id. A nested
+     * element {@code backend} with child {@code api} becomes {@code backend.api}; a flat
+     * top-level key such as {@code backend.api} is kept as-is. Every element — containers
+     * and leaves alike — appears in the result, preserving document order.
+     *
+     * @return the flat element map keyed by dotted id
+     */
+    public Map<String, Element> flatModel() {
+        Map<String, Element> flat = new LinkedHashMap<>();
+        flatten("", model, flat);
+        return flat;
+    }
+
+    private static void flatten(String prefix, Map<String, Element> level, Map<String, Element> out) {
+        if (level == null) {
+            return;
+        }
+        for (Map.Entry<String, Element> entry : level.entrySet()) {
+            String id = prefix.isEmpty() ? entry.getKey() : prefix + "." + entry.getKey();
+            Element element = entry.getValue();
+            out.put(id, element);
+            if (element != null) {
+                flatten(id, element.getChildren(), out);
+            }
+        }
     }
 }

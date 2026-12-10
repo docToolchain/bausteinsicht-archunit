@@ -2,7 +2,6 @@ package org.doctoolchain.bausteinsicht.archunit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -32,14 +31,16 @@ class VariantCIT {
     private JavaClasses classes;
     private BausteinsichtModel model;
 
+    // The single Bausteinsicht model that also drives the `bausteinsicht` demo. The test
+    // reads it straight from the example-app module, so model and code never drift apart;
+    // -Dbausteinsicht.model overrides the location.
+    private static final Path MODEL_PATH =
+            Path.of(System.getProperty("bausteinsicht.model", "../example-app/architecture.jsonc"));
+
     @BeforeEach
     void setUp() {
         classes = new ClassFileImporter().importPackages(BASE_PACKAGE);
-        try (InputStream jsonc = getClass().getResourceAsStream("/architecture.jsonc")) {
-            model = ModelLoader.load(jsonc);
-        } catch (Exception e) {
-            throw new IllegalStateException("cannot load test model", e);
-        }
+        model = ModelLoader.load(MODEL_PATH);
     }
 
     @Test
@@ -76,8 +77,13 @@ class VariantCIT {
         assertThat(apiToSvc.getWeight()).isGreaterThan(0);
         assertThat(apiToSvc.getExamples()).isNotEmpty();
 
-        // The graph serializes to non-empty JSON (the reverse contract Bausteinsicht ingests).
-        Path out = Files.createTempFile("codegraph", ".json");
+        // The graph serializes to JSON at a fixed, discoverable path (the reverse contract
+        // Bausteinsicht ingests): `bausteinsicht import-graph adapter/target/codegraph.json`
+        // works after `./mvnw verify`. -Dcodegraph.out overrides the location.
+        Path out = Path.of(System.getProperty("codegraph.out", "target/codegraph.json"));
+        if (out.getParent() != null) {
+            Files.createDirectories(out.getParent());
+        }
         CodeGraphExporter.writeJson(graph, out);
         assertThat(Files.size(out)).isGreaterThan(0);
     }

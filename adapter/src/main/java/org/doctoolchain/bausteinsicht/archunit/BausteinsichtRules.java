@@ -40,7 +40,10 @@ public final class BausteinsichtRules {
     public static List<ArchRule> fromModel(BausteinsichtModel model) {
         List<ArchRule> rules = new ArrayList<>();
 
-        for (Map.Entry<String, Element> entry : model.getModel().entrySet()) {
+        // Flatten the (possibly nested) model to dotted ids so relationships, which
+        // reference elements by their dotted id, resolve against the same keys.
+        Map<String, Element> flat = model.flatModel();
+        for (Map.Entry<String, Element> entry : flat.entrySet()) {
             String elementId = entry.getKey();
             List<String> ownPackages = entry.getValue().packages();
             if (ownPackages.isEmpty()) {
@@ -50,7 +53,7 @@ public final class BausteinsichtRules {
             Set<String> allowed = new LinkedHashSet<>(ownPackages);
             for (Relationship relationship : model.getRelationships()) {
                 if (elementId.equals(relationship.getFrom())) {
-                    Element target = model.getModel().get(relationship.getTo());
+                    Element target = flat.get(relationship.getTo());
                     if (target != null) {
                         allowed.addAll(target.packages());
                     }
