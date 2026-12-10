@@ -1,5 +1,6 @@
 package org.doctoolchain.bausteinsicht.archunit.model;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -53,7 +54,7 @@ public class Element {
     /** The mapped packages of this element, or an empty list if none are declared. */
     public List<String> packages() {
         if (codeMapping == null || codeMapping.getPackages() == null) {
-            return List.of();
+            return Collections.emptyList();
         }
         return codeMapping.getPackages();
     }

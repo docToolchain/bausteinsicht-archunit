@@ -1,5 +1,6 @@
 package org.doctoolchain.bausteinsicht.archunit.model;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,7 +19,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 public class BausteinsichtModel {
 
     private Map<String, Element> model = new LinkedHashMap<>();
-    private List<Relationship> relationships = List.of();
+    private List<Relationship> relationships = Collections.emptyList();
 
     public Map<String, Element> getModel() {
         return model;

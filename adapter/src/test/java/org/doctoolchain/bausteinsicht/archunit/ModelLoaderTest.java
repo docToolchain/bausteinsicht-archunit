@@ -20,25 +20,24 @@ class ModelLoaderTest {
 
     @Test
     void flattensNestedModelToDottedIds() {
-        String jsonc = """
-                {
-                  "specification": { "elements": { "system": {"notation":"System"}, "layer": {"notation":"Layer"} },
-                                     "relationships": { "uses": {"notation":"uses"} } },
-                  "model": {
-                    "backend": { "kind":"system", "title":"Backend", "children": {
-                      "api": { "kind":"layer", "title":"API", "codeMapping": {"packages":["com.acme.backend.api"]} },
-                      "svc": { "kind":"layer", "title":"Service", "codeMapping": {"packages":["com.acme.backend.svc"]} },
-                      "db":  { "kind":"layer", "title":"Data", "codeMapping": {"packages":["com.acme.backend.db"]} }
-                    }}
-                  },
-                  "relationships": [
-                    { "from":"backend.api", "to":"backend.svc", "kind":"uses" },
-                    { "from":"backend.svc", "to":"backend.db", "kind":"uses" }
-                  ],
-                  "views": { "layers": { "title":"Schichten", "scope":"backend", "include":["backend.*"] } },
-                  "toBe": { "elements": {}, "relationships": [] },
-                }
-                """;
+        String jsonc =
+                "{\n"
+                + "  \"specification\": { \"elements\": { \"system\": {\"notation\":\"System\"}, \"container\": {\"notation\":\"Container\"} },\n"
+                + "                     \"relationships\": { \"uses\": {\"notation\":\"uses\"} } },\n"
+                + "  \"model\": {\n"
+                + "    \"backend\": { \"kind\":\"system\", \"title\":\"Backend\", \"children\": {\n"
+                + "      \"api\": { \"kind\":\"container\", \"title\":\"API\", \"codeMapping\": {\"packages\":[\"com.acme.backend.api\"]} },\n"
+                + "      \"svc\": { \"kind\":\"container\", \"title\":\"Service\", \"codeMapping\": {\"packages\":[\"com.acme.backend.svc\"]} },\n"
+                + "      \"db\":  { \"kind\":\"container\", \"title\":\"Data\", \"codeMapping\": {\"packages\":[\"com.acme.backend.db\"]} }\n"
+                + "    }}\n"
+                + "  },\n"
+                + "  \"relationships\": [\n"
+                + "    { \"from\":\"backend.api\", \"to\":\"backend.svc\", \"kind\":\"uses\" },\n"
+                + "    { \"from\":\"backend.svc\", \"to\":\"backend.db\", \"kind\":\"uses\" }\n"
+                + "  ],\n"
+                + "  \"views\": { \"layers\": { \"title\":\"Schichten\", \"scope\":\"backend\", \"include\":[\"backend.*\"] } },\n"
+                + "  \"toBe\": { \"elements\": {}, \"relationships\": [] }\n"
+                + "}\n";
         BausteinsichtModel model = ModelLoader.load(new ByteArrayInputStream(jsonc.getBytes(StandardCharsets.UTF_8)));
 
         Map<String, Element> flat = model.flatModel();
@@ -57,11 +56,10 @@ class ModelLoaderTest {
 
     @Test
     void keepsFlatModelWorking() {
-        String jsonc = """
-                { "model": {
-                    "backend.api": { "kind":"layer", "title":"API", "codeMapping": {"packages":["com.acme.backend.api"]} }
-                } }
-                """;
+        String jsonc =
+                "{ \"model\": {\n"
+                + "    \"backend.api\": { \"kind\":\"container\", \"title\":\"API\", \"codeMapping\": {\"packages\":[\"com.acme.backend.api\"]} }\n"
+                + "} }\n";
         BausteinsichtModel model = ModelLoader.load(new ByteArrayInputStream(jsonc.getBytes(StandardCharsets.UTF_8)));
 
         Map<String, Element> flat = model.flatModel();

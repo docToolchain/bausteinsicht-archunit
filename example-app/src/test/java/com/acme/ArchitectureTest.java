@@ -2,6 +2,7 @@ package com.acme;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -26,8 +27,8 @@ import org.doctoolchain.bausteinsicht.archunit.codegraph.CodeGraph;
 class ArchitectureTest {
 
     private static final String BASE_PACKAGE = "com.acme";
-    private static final Path MODEL = Path.of("architecture.jsonc");
-    private static final Path CODEGRAPH = Path.of("target", "codegraph.json");
+    private static final Path MODEL = Paths.get("architecture.jsonc");
+    private static final Path CODEGRAPH = Paths.get("target", "codegraph.json");
 
     @Test
     void codeFollowsArchitectureModel() throws Exception {

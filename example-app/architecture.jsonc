@@ -5,8 +5,8 @@
   //   reverse  — `bausteinsicht import-graph target/codegraph.json` projects the
   //              real package graph (emitted by CodeGraphExporter) onto these
   //              elements via codeMapping and writes it as asIs, to diff against toBe.
-  // The adapter reads this exact file (see VariantCIT), so the model and the code
-  // never drift apart.
+  // The app's test (com.acme.ArchitectureTest) reads this exact file, so the model
+  // and the code never drift apart.
   "specification": {
     "elements": {
       "system": { "notation": "System", "container": true },
