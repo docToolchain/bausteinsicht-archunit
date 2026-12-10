@@ -10,7 +10,7 @@
   "specification": {
     "elements": {
       "system": { "notation": "System", "container": true },
-      "layer": { "notation": "Layer" }
+      "container": { "notation": "Container" }
     },
     "relationships": {
       "uses": { "notation": "uses" }
@@ -22,17 +22,17 @@
       "title": "Backend",
       "children": {
         "api": {
-          "kind": "layer",
+          "kind": "container",
           "title": "API",
           "codeMapping": { "packages": ["com.acme.backend.api"] }
         },
         "svc": {
-          "kind": "layer",
+          "kind": "container",
           "title": "Service",
           "codeMapping": { "packages": ["com.acme.backend.svc"] }
         },
         "db": {
-          "kind": "layer",
+          "kind": "container",
           "title": "Data",
           "codeMapping": { "packages": ["com.acme.backend.db"] }
         }
@@ -54,9 +54,9 @@
   // backend (api -> svc -> db), which the example app conforms to.
   "toBe": {
     "elements": {
-      "backend.api": { "kind": "layer", "title": "API" },
-      "backend.svc": { "kind": "layer", "title": "Service" },
-      "backend.db": { "kind": "layer", "title": "Data" }
+      "backend.api": { "kind": "container", "title": "API" },
+      "backend.svc": { "kind": "container", "title": "Service" },
+      "backend.db": { "kind": "container", "title": "Data" }
     },
     "relationships": [
       { "from": "backend.api", "to": "backend.svc", "kind": "uses" },

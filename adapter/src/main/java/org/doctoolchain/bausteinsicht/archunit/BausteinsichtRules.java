@@ -2,6 +2,7 @@ package org.doctoolchain.bausteinsicht.archunit;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -84,6 +85,17 @@ public final class BausteinsichtRules {
         for (ArchRule rule : fromModel(model)) {
             rule.check(classes);
         }
+    }
+
+    /**
+     * Loads a Bausteinsicht model from the given JSONC file and checks the imported classes
+     * against it — the entry point a consuming project's ArchUnit test uses.
+     *
+     * @param modelFile the Bausteinsicht JSONC model file
+     * @param classes   the imported production classes
+     */
+    public static void check(Path modelFile, JavaClasses classes) {
+        check(ModelLoader.load(modelFile), classes);
     }
 
     private static String[] matchers(List<String> packages) {

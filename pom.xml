@@ -13,8 +13,10 @@
   <description>Prototype: check real Java code against a Bausteinsicht JSONC model (forward)
     and export the real package dependency graph as codegraph JSON (reverse).</description>
 
+  <!-- example-app is a STANDALONE consumer project (its own pom + wrapper); it is not
+       built by this reactor. `./mvnw install` here publishes the adapter to ~/.m2, then
+       `cd example-app && ./mvnw verify` builds the app against that installed artifact. -->
   <modules>
-    <module>example-app</module>
     <module>adapter</module>
   </modules>
 
@@ -57,11 +59,6 @@
         <groupId>org.assertj</groupId>
         <artifactId>assertj-core</artifactId>
         <version>${assertj.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.doctoolchain.bausteinsicht</groupId>
-        <artifactId>example-app</artifactId>
-        <version>${project.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
