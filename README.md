@@ -1,76 +1,85 @@
 # bausteinsicht-archunit
 
-Prototype of **Variant C** from the Bausteinsicht ArchUnit RFE
+**Variant C** of the Bausteinsicht ArchUnit RFE
 ([docToolchain/Bausteinsicht#562](https://github.com/docToolchain/Bausteinsicht/issues/562)):
-a Java adapter that lets a Bausteinsicht architecture model govern real Java code — in **both directions** — with **no intermediate diagram**.
+a Java adapter that lets one Bausteinsicht architecture model govern real Java code — in **both directions** — with **no intermediate diagram**.
 
-> Scope: happy-path only, enough to pin down the two contracts and prove the round-trip.
-> No error handling / edge cases. `codeMapping` is a *proposed* Bausteinsicht field; the
-> real Bausteinsicht changes land later.
+The adapter is an ordinary Maven artifact; a project consumes it as a test dependency, points it at its `architecture.jsonc`, and the only thing a developer maintains is the **`codeMapping`** of elements to packages.
 
 ## The two contracts
 
-| Direction | Contract | This prototype |
-|-----------|----------|----------------|
-| **Forward** | the Bausteinsicht **JSONC model** (with `codeMapping`) | `BausteinsichtRules.fromModel(model)` builds ArchUnit rules and checks the code |
-| **Reverse** | a minimal, language-neutral **`codegraph` JSON** | `CodeGraphExporter.export(classes, base)` dumps the real package graph for Bausteinsicht to ingest as `asIs` |
+| Direction | Contract | Entry point |
+|-----------|----------|-------------|
+| **Forward** | the Bausteinsicht **JSONC model** (elements carry `codeMapping`) | `BausteinsichtRules.check(Path model, JavaClasses)` builds ArchUnit rules and checks the code |
+| **Reverse** | a language-neutral **`codegraph` JSON** | `CodeGraphExporter.export(classes, base)` dumps the real package graph for `bausteinsicht import-graph` to ingest as `asIs` |
 
-**Projection stays in Bausteinsicht, not here:** the reverse exporter emits the *raw* package
-graph and does not read the model. Bausteinsicht owns `codeMapping` and collapses that graph
-onto model elements.
+The reverse exporter emits the *raw* package graph and does not read the model; Bausteinsicht owns `codeMapping` and projects that graph onto model elements.
 
-## Modules
+## Layout
 
 ```
 bausteinsicht-archunit/
-├── example-app/   – tiny analysis target: com.acme.backend.{api → svc → db}
-└── adapter/       – the library + the integration test
-    ├── ModelLoader           – JSONC (comments + trailing commas) → model
-    ├── BausteinsichtRules     – forward: model → ArchUnit rules
-    ├── CodeGraphExporter      – reverse: JavaClasses → codegraph JSON
-    └── VariantCIT             – happy-path integration test (both directions)
+├── adapter/       – the library, published as a Maven artifact
+│   ├── ModelLoader           – JSONC (comments + trailing commas) → model, flattened to dotted ids
+│   ├── BausteinsichtRules     – forward: model → ArchUnit rules
+│   └── CodeGraphExporter      – reverse: JavaClasses → codegraph JSON
+└── example-app/   – a STANDALONE sample project that consumes the adapter the way a real project would
+    ├── architecture.jsonc    – the one model that drives both the check and `bausteinsicht`
+    └── src/.../ArchitectureTest.java – one test: export the codegraph, then check the code
 ```
 
-## Build & test
+`adapter` and `example-app` are **separate** Maven projects: the app depends on the published adapter, it is not a module of it.
+
+## Build & run
+
+Publish the adapter to your local `~/.m2`, then build the sample app against it:
 
 ```bash
-mvn -ntp verify
+./mvnw install                 # in the repo root: installs org.doctoolchain.bausteinsicht:bausteinsicht-archunit-adapter
+cd example-app
+./mvnw verify                  # runs the architecture test and writes target/codegraph.json
 ```
 
-Runs the integration test (`VariantCIT`) via Failsafe:
-- **forward** — the example app follows `api → svc → db`, matching the model, so the generated rules pass;
-- **reverse** — the exported `codegraph` contains the `api → svc` and `svc → db` package edges (and not `api → db`).
+Requires **JDK 8+** (both projects target `maven.compiler.release=8`; ArchUnit itself runs on Java 8). A Maven wrapper (`./mvnw`, pinned to 3.9.11) is included in both the root and `example-app`, so no Maven install is needed.
 
-Requires JDK 17+ (built with `maven.compiler.release=17`).
+## Governing a project (what a consumer does)
 
-## Forward contract example (`adapter/src/test/resources/architecture.jsonc`)
+1. Add the adapter as a test dependency:
+   ```xml
+   <dependency>
+     <groupId>org.doctoolchain.bausteinsicht</groupId>
+     <artifactId>bausteinsicht-archunit-adapter</artifactId>
+     <version>0.1.0-SNAPSHOT</version>
+     <scope>test</scope>
+   </dependency>
+   ```
+2. Put a `codeMapping` on each element of `architecture.jsonc` (see `example-app/architecture.jsonc`):
+   ```jsonc
+   "api": { "kind": "container", "title": "API",
+            "codeMapping": { "packages": ["com.acme.backend.api"] } }
+   ```
+3. Add one test that exports the code graph and checks the code (see `example-app/src/test/java/com/acme/ArchitectureTest.java`):
+   ```java
+   JavaClasses classes = new ClassFileImporter().importPackages("com.acme");
+   CodeGraphExporter.writeJson(CodeGraphExporter.export(classes, "com.acme"),
+           Paths.get("target", "codegraph.json")); // reverse: always, before the check
+   BausteinsichtRules.check(Paths.get("architecture.jsonc"), classes); // forward
+   ```
 
-```jsonc
-{
-  "model": {
-    "backend.api": { "codeMapping": { "packages": ["com.acme.backend.api"] } },
-    "backend.svc": { "codeMapping": { "packages": ["com.acme.backend.svc"] } },
-    "backend.db":  { "codeMapping": { "packages": ["com.acme.backend.db"] } }
-  },
-  "relationships": [
-    { "from": "backend.api", "to": "backend.svc" },
-    { "from": "backend.svc", "to": "backend.db" }
-  ]
-}
+The code graph is written first and unconditionally, so a drift still leaves a `target/codegraph.json` to inspect even when the forward check fails.
+
+## Round-trip with Bausteinsicht
+
+From the app directory, after `./mvnw verify`:
+
+```bash
+bausteinsicht validate
+bausteinsicht sync                              # renders the model to architecture.drawio
+bausteinsicht import-graph target/codegraph.json # projects the real graph onto the model as asIs
+bausteinsicht diff                              # compares asIs against the toBe target
 ```
 
-## Reverse contract example (`codegraph` JSON)
-
-```json
-{
-  "schemaVersion": "1.0",
-  "kind": "bausteinsicht.codegraph",
-  "language": "java",
-  "nodes": [ { "id": "com.acme.backend.api", "kind": "package" } ],
-  "edges": [ { "from": "com.acme.backend.api", "to": "com.acme.backend.svc",
-               "weight": 1, "examples": ["OrderController -> OrderService"] } ]
-}
-```
+Introduce a layer-skipping dependency (e.g. the API package reaching into the data package) and `./mvnw verify` fails with the violated rule, while `import-graph` + `diff` report the extra edge.
 
 ## License
 
