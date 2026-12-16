@@ -8,6 +8,7 @@ public class Relationship {
 
     private String from;
     private String to;
+    private String kind;
 
     public String getFrom() {
         return from;
@@ -23,5 +24,13 @@ public class Relationship {
 
     public void setTo(String to) {
         this.to = to;
+    }
+
+    public String getKind() {
+        return kind;
+    }
+
+    public void setKind(String kind) {
+        this.kind = kind;
     }
 }

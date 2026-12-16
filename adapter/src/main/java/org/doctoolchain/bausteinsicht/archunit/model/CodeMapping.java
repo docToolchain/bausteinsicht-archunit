@@ -1,5 +1,6 @@
 package org.doctoolchain.bausteinsicht.archunit.model;
 
+import java.util.Collections;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -11,7 +12,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class CodeMapping {
 
-    private List<String> packages = List.of();
+    private List<String> packages = Collections.emptyList();
 
     public List<String> getPackages() {
         return packages;
