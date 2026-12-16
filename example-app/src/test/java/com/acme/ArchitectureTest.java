@@ -6,6 +6,7 @@ import java.nio.file.Paths;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.Test;
 
 import org.doctoolchain.bausteinsicht.archunit.BausteinsichtRules;
@@ -32,7 +33,12 @@ class ArchitectureTest {
 
     @Test
     void codeFollowsArchitectureModel() throws Exception {
-        JavaClasses classes = new ClassFileImporter().importPackages(BASE_PACKAGE);
+        // Exclude test classes: ArchitectureTest itself lives in com.acme, and without
+        // this it would be imported into the production graph — failing the forward check
+        // on its JUnit dependency and adding a test-only node to the exported codegraph.
+        JavaClasses classes = new ClassFileImporter()
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages(BASE_PACKAGE);
 
         // Reverse first and unconditionally: export the real code graph so the asIs
         // snapshot exists for `bausteinsicht import-graph` / `diff` regardless of the

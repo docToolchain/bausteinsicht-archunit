@@ -60,7 +60,9 @@ Requires **JDK 8+** (both projects target `maven.compiler.release=8`; ArchUnit i
    ```
 3. Add one test that exports the code graph and checks the code (see `example-app/src/test/java/com/acme/ArchitectureTest.java`):
    ```java
-   JavaClasses classes = new ClassFileImporter().importPackages("com.acme");
+   JavaClasses classes = new ClassFileImporter()
+           .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS) // keep test classes out
+           .importPackages("com.acme");
    CodeGraphExporter.writeJson(CodeGraphExporter.export(classes, "com.acme"),
            Paths.get("target", "codegraph.json")); // reverse: always, before the check
    BausteinsichtRules.check(Paths.get("architecture.jsonc"), classes); // forward

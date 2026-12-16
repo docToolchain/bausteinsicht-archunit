@@ -58,6 +58,13 @@ public class BausteinsichtModel {
         for (Map.Entry<String, Element> entry : level.entrySet()) {
             String id = prefix.isEmpty() ? entry.getKey() : prefix + "." + entry.getKey();
             Element element = entry.getValue();
+            if (out.containsKey(id)) {
+                throw new IllegalStateException(
+                        "duplicate element id '" + id + "' in the Bausteinsicht model: a flat key and a "
+                                + "nested element both resolve to it. One would silently replace the other, "
+                                + "so the architecture check would stop enforcing its codeMapping. "
+                                + "Rename one of them.");
+            }
             out.put(id, element);
             if (element != null) {
                 flatten(id, element.getChildren(), out);

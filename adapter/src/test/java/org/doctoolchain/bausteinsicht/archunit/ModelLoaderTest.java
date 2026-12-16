@@ -1,6 +1,7 @@
 package org.doctoolchain.bausteinsicht.archunit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -65,5 +66,24 @@ class ModelLoaderTest {
         Map<String, Element> flat = model.flatModel();
         assertThat(flat).containsOnlyKeys("backend.api");
         assertThat(flat.get("backend.api").packages()).containsExactly("com.acme.backend.api");
+    }
+
+    @Test
+    void rejectsDuplicateCanonicalId() {
+        // A flat "backend.api" key and a nested "backend" with child "api" both resolve
+        // to the id "backend.api". One would silently replace the other and its
+        // codeMapping would stop being enforced, so flattening must fail loudly.
+        String jsonc =
+                "{ \"model\": {\n"
+                + "    \"backend.api\": { \"kind\":\"container\", \"title\":\"API\", \"codeMapping\": {\"packages\":[\"com.acme.backend.api\"]} },\n"
+                + "    \"backend\": { \"kind\":\"system\", \"title\":\"Backend\", \"children\": {\n"
+                + "      \"api\": { \"kind\":\"container\", \"title\":\"API (nested)\", \"codeMapping\": {\"packages\":[\"com.acme.other\"]} }\n"
+                + "    }}\n"
+                + "} }\n";
+        BausteinsichtModel model = ModelLoader.load(new ByteArrayInputStream(jsonc.getBytes(StandardCharsets.UTF_8)));
+
+        assertThatThrownBy(model::flatModel)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("duplicate element id 'backend.api'");
     }
 }
