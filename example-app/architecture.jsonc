@@ -1,0 +1,70 @@
+{
+  // One real Bausteinsicht model that governs the example app in BOTH directions:
+  //   forward  — the ArchUnit adapter turns each element's codeMapping + the
+  //              relationships into enforceable code rules (BausteinsichtRules);
+  //   reverse  — `bausteinsicht import-graph target/codegraph.json` projects the
+  //              real package graph (emitted by CodeGraphExporter) onto these
+  //              elements via codeMapping and writes it as asIs, to diff against toBe.
+  // The app's test (com.acme.ArchitectureTest) reads this exact file, so the model
+  // and the code never drift apart.
+  "specification": {
+    "elements": {
+      "system": { "notation": "System", "container": true },
+      "container": { "notation": "Container" }
+    },
+    "relationships": {
+      "uses": { "notation": "uses" }
+    }
+  },
+  "model": {
+    "backend": {
+      "kind": "system",
+      "title": "Backend",
+      "children": {
+        "api": {
+          "kind": "container",
+          "title": "API",
+          "codeMapping": { "packages": ["com.acme.backend.api"] }
+        },
+        "svc": {
+          "kind": "container",
+          "title": "Service",
+          "codeMapping": { "packages": ["com.acme.backend.svc"] }
+        },
+        "db": {
+          "kind": "container",
+          "title": "Data",
+          "codeMapping": { "packages": ["com.acme.backend.db"] }
+        }
+      }
+    }
+  },
+  "relationships": [
+    { "from": "backend.api", "to": "backend.svc", "kind": "uses" },
+    { "from": "backend.svc", "to": "backend.db", "kind": "uses" }
+  ],
+  "views": {
+    "layers": {
+      "title": "Schichten",
+      "scope": "backend",
+      "include": ["backend.*"]
+    }
+  },
+  // Target architecture for `bausteinsicht diff` after import-graph: the layered
+  // backend (api -> svc -> db), which the example app conforms to.
+  // This intentionally repeats the top-level `relationships` above: `diff` compares
+  // the stored `asIs` and `toBe` snapshots and cannot yet derive `toBe` from the
+  // model's own elements + relationships (docToolchain/Bausteinsicht#880). Until that
+  // lands, keep this block in sync with `relationships` above.
+  "toBe": {
+    "elements": {
+      "backend.api": { "kind": "container", "title": "API" },
+      "backend.svc": { "kind": "container", "title": "Service" },
+      "backend.db": { "kind": "container", "title": "Data" }
+    },
+    "relationships": [
+      { "from": "backend.api", "to": "backend.svc", "kind": "uses" },
+      { "from": "backend.svc", "to": "backend.db", "kind": "uses" }
+    ]
+  }
+}

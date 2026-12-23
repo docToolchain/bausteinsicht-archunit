@@ -15,5 +15,8 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Build & test (both directions)
-        run: mvn -ntp -B verify
+      - name: Build & install the adapter
+        run: ./mvnw -ntp -B install
+      - name: Run the standalone consumer app (forward check + codegraph export)
+        run: ./mvnw -ntp -B verify
+        working-directory: example-app
