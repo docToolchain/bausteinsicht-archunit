@@ -52,6 +52,10 @@
   },
   // Target architecture for `bausteinsicht diff` after import-graph: the layered
   // backend (api -> svc -> db), which the example app conforms to.
+  // This intentionally repeats the top-level `relationships` above: `diff` compares
+  // the stored `asIs` and `toBe` snapshots and cannot yet derive `toBe` from the
+  // model's own elements + relationships (docToolchain/Bausteinsicht#880). Until that
+  // lands, keep this block in sync with `relationships` above.
   "toBe": {
     "elements": {
       "backend.api": { "kind": "container", "title": "API" },
